@@ -461,6 +461,22 @@ import Testing
         #expect(parser.numbersonly == nil)
     }
 
+    @Test("Failed getstats() writes no debug file by default")
+    func failedStatsWritesNoDebugFileByDefault() throws {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        func debugFiles() throws -> Set<String> {
+            try Set(FileManager.default.contentsOfDirectory(atPath: home.path)
+                .filter { $0.hasPrefix("parse_rsync_error_") })
+        }
+        let before = try debugFiles()
+
+        let parser = ParseRsyncOutput(["not an rsync statistics summary"], .ver3)
+
+        #expect(parser.writeDebugOutputOnFailure == false)
+        #expect(throws: RsyncParseError.self) { try parser.getstats() }
+        #expect(try debugFiles() == before)
+    }
+
     @Test("Parse malformed bytes/sec line")
     func malformedBytesSecLine() async throws {
         let output = [

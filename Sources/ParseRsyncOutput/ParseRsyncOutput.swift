@@ -88,6 +88,9 @@ public final class ParseRsyncOutput {
     public private(set) var errors: [RsyncParseError] = []
     public private(set) var warnings: [String] = []
     private var preparedoutputfromrsync: [String] = []
+    /// When true, a failed `getstats()` writes the rsync output to
+    /// `parse_rsync_error_<timestamp>.txt` in the home folder for debugging.
+    public let writeDebugOutputOnFailure: Bool
 
     public var formatted_filestransferred: String {
         NumberFormatter.localizedString(from: NSNumber(value: numbersonly?.filestransferred ?? 0),
@@ -193,7 +196,9 @@ public final class ParseRsyncOutput {
 
     public func getstats() throws -> String? {
         guard let stats else {
-            writeDebugOutput()
+            if writeDebugOutputOnFailure {
+                writeDebugOutput()
+            }
             throw RsyncParseError.nostats
         }
         return stats
@@ -508,7 +513,15 @@ public final class ParseRsyncOutput {
         return true
     }
 
-    public init(_ preparedoutputfromrsync: [String], _ rsyncversion: VersionRsync) {
+    /// - Parameters:
+    ///   - preparedoutputfromrsync: The rsync output, normally the last 20 lines.
+    ///   - rsyncversion: The rsync version that produced the output.
+    ///   - writeDebugOutputOnFailure: Write the output to a debug file in the home
+    ///     folder when `getstats()` fails. Off by default.
+    public init(_ preparedoutputfromrsync: [String],
+                _ rsyncversion: VersionRsync,
+                writeDebugOutputOnFailure: Bool = false) {
+        self.writeDebugOutputOnFailure = writeDebugOutputOnFailure
         // Store the original output for debugging
         self.preparedoutputfromrsync = preparedoutputfromrsync
 
